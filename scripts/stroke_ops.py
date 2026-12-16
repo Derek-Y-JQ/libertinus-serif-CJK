@@ -31,7 +31,7 @@ Seg = Tuple[Pt, Optional[Pt], Pt]  # (start, quad control or None, end)
 
 def glyph_to_path(glyph_set, gname: str) -> pathops.Path:
     path = pathops.Path()
-    glyph_set[gname].draw(path.getPen())
+    glyph_set[gname].draw(path.getPen(glyphSet=glyph_set))
     return path
 
 
@@ -285,6 +285,20 @@ def dilate(path: pathops.Path, r: float) -> pathops.Path:
 
 def contour_count(path: pathops.Path) -> int:
     return sum(1 for _ in path.contours)
+
+
+def hole_count(path: pathops.Path) -> int:
+    """Number of counters (anti-clockwise contours) of a ``clockwise()``-normalized path."""
+    return sum(1 for c in path.contours if not c.clockwise)
+
+
+def drop_specks(path: pathops.Path, min_area: float) -> pathops.Path:
+    """Remove tiny contours (pin-hole counters or ink specks) created by offsetting."""
+    out = pathops.Path()
+    for c in path.contours:
+        if abs(c.area) >= min_area:
+            out.addPath(c)
+    return out
 
 
 def unit(angle_deg: float) -> Pt:

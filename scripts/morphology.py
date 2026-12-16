@@ -535,12 +535,19 @@ def _harmonize_glyph_path(path, cfg: "MorphologyConfig", cos_thresh: float):
     """Reshape strokes, thicken horizontals, then fillet corners and bracket joins."""
     from scripts import stroke_ops as so
 
+    original = so.path_to_segments(path)
+    n_ref = so.contour_count(so.clockwise(path))
     contours = [
-        reshape_horizontal_strokes(segs, cfg.uroko_scale, cfg.entry_slant)
-        for segs in so.path_to_segments(path)
+        reshape_horizontal_strokes(segs, cfg.uroko_scale, cfg.entry_slant) for segs in original
     ]
     shaped = so.clockwise(so.segments_to_path(contours))
-    n_ref = so.contour_count(shaped)
+    # A reshaped stroke end may touch a neighbouring stroke (or open a sliver). Revert
+    # reshaped contours one at a time until the topology matches the source glyph.
+    changed = [k for k in range(len(contours)) if contours[k] != original[k]]
+    while so.contour_count(shaped) != n_ref and changed:
+        k = changed.pop()
+        contours[k] = original[k]
+        shaped = so.clockwise(so.segments_to_path(contours))
 
     # Density-adaptive horizontal gain: dense glyphs (書, 量, 鬱) get less, and the
     # gain is halved again if any counter would close up.
@@ -552,10 +559,13 @@ def _harmonize_glyph_path(path, cfg: "MorphologyConfig", cos_thresh: float):
                 horiz_span += dx
     est_h_strokes = max(1.0, horiz_span / 1600.0)
     gain = cfg.horiz_gain / (1.0 + 0.07 * max(0.0, est_h_strokes - 4.0))
+    # Strokes that nearly touch may merge (harmless at text size), but no counter may
+    # close up; pin-hole counters enclosed by the thickening are filled.
+    holes_ref = so.hole_count(shaped)
     thick = shaped
     while gain >= 1.0:
-        cand = so.clockwise(so.minkowski_segment(shaped, 0.0, gain))
-        if so.contour_count(cand) >= n_ref:
+        cand = so.drop_specks(so.clockwise(so.minkowski_segment(shaped, 0.0, gain)), 120.0)
+        if so.hole_count(cand) >= holes_ref:
             thick = cand
             break
         gain *= 0.5
