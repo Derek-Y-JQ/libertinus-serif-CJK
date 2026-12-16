@@ -10,12 +10,15 @@ Upstream Masters (all SIL Open Font License 1.1):
 
 from __future__ import annotations
 
+import shutil
 import subprocess
+import tempfile
+import zipfile
 from pathlib import Path
 
 SOURCES_DIR = Path("sources")
 
-UPSTREAM_FILES: dict[str, str] = {
+DIRECT_FILES: dict[str, str] = {
     "SourceHanSerifSC-VF.ttf": (
         "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/"
         "Variable/TTF/SourceHanSerifSC-VF.ttf"
@@ -29,39 +32,51 @@ UPSTREAM_FILES: dict[str, str] = {
     "LXGWWenKai-Medium.ttf": (
         "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKai-Medium.ttf"
     ),
-    "LibertinusSerif-Regular.otf": (
-        "https://raw.githubusercontent.com/alerque/libertinus/v7.051/static/OTF/LibertinusSerif-Regular.otf"
-    ),
-    "LibertinusSerif-Italic.otf": (
-        "https://raw.githubusercontent.com/alerque/libertinus/v7.051/static/OTF/LibertinusSerif-Italic.otf"
-    ),
-    "LibertinusSerif-Semibold.otf": (
-        "https://raw.githubusercontent.com/alerque/libertinus/v7.051/static/OTF/LibertinusSerif-Semibold.otf"
-    ),
-    "LibertinusSerif-SemiboldItalic.otf": (
-        "https://raw.githubusercontent.com/alerque/libertinus/v7.051/static/OTF/LibertinusSerif-SemiboldItalic.otf"
-    ),
-    "LibertinusSerif-Bold.otf": (
-        "https://raw.githubusercontent.com/alerque/libertinus/v7.051/static/OTF/LibertinusSerif-Bold.otf"
-    ),
-    "LibertinusSerif-BoldItalic.otf": (
-        "https://raw.githubusercontent.com/alerque/libertinus/v7.051/static/OTF/LibertinusSerif-BoldItalic.otf"
-    ),
 }
+
+LIBERTINUS_RELEASE_ZIP = (
+    "https://github.com/alerque/libertinus/releases/download/v7.051/Libertinus-7.051.zip"
+)
+LIBERTINUS_STYLES = [
+    "Regular",
+    "Italic",
+    "Semibold",
+    "SemiboldItalic",
+    "Bold",
+    "BoldItalic",
+]
 
 
 def main() -> None:
     SOURCES_DIR.mkdir(parents=True, exist_ok=True)
-    for fname, url in UPSTREAM_FILES.items():
+
+    for fname, url in DIRECT_FILES.items():
         dest = SOURCES_DIR / fname
         if dest.exists() and dest.stat().st_size > 0:
             print(f"[SKIP] {dest} already exists ({dest.stat().st_size / 1e6:.1f} MB)")
             continue
         print(f"[GET]  {fname} <- {url}")
-        subprocess.run(
-            ["curl", "-fL", "--retry", "3", "-o", str(dest), url],
-            check=True,
-        )
+        subprocess.run(["curl", "-fL", "--retry", "3", "-o", str(dest), url], check=True)
+
+    missing_lib = [
+        s for s in LIBERTINUS_STYLES if not (SOURCES_DIR / f"LibertinusSerif-{s}.otf").exists()
+    ]
+    if missing_lib:
+        print(f"[GET]  Libertinus-7.051.zip <- {LIBERTINUS_RELEASE_ZIP}")
+        with tempfile.TemporaryDirectory() as tmp:
+            zpath = Path(tmp) / "Libertinus.zip"
+            subprocess.run(
+                ["curl", "-fL", "--retry", "3", "-o", str(zpath), LIBERTINUS_RELEASE_ZIP],
+                check=True,
+            )
+            with zipfile.ZipFile(zpath) as zf:
+                for s in missing_lib:
+                    member = f"Libertinus-7.051/static/OTF/LibertinusSerif-{s}.otf"
+                    dest = SOURCES_DIR / f"LibertinusSerif-{s}.otf"
+                    with zf.open(member) as src_f, open(dest, "wb") as dst_f:
+                        shutil.copyfileobj(src_f, dst_f)
+                    print(f"  Extracted {dest}")
+
     print("All upstream SIL OFL 1.1 masters are ready in sources/.")
 
 

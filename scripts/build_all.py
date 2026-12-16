@@ -225,8 +225,13 @@ def build_single_style(
         t_cjk = time.time()
 
     # Build Hybrid Merged Font (Libertinus Serif + Libertinus Serif CJK)
+    lib_master = (
+        preset.libertinus_font
+        if Path(preset.libertinus_font).exists()
+        else _resolve_libertinus_master(style)
+    )
     hybrid_font = build_hybrid_font(
-        libertinus_font_path=preset.libertinus_font,
+        libertinus_font_path=lib_master,
         cjk_ttf_path=standalone_ttf,
         style_name=style,
         family_name="Libertinus Serif Hybrid",
