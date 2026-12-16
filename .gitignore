@@ -1,0 +1,21 @@
+# Python & uv virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+
+# Upstream raw font masters (fetched automatically via `uv run python -m scripts.fetch_sources`)
+sources/
+
+# Compiled binary font outputs (publish via GitHub Releases to avoid Git 50MB/100MB binary limits)
+dist/
+
+# LaTeX & OS temporary files
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+.DS_Store

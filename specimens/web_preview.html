@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Libertinus Serif CJK &amp; Hybrid (6-Style) — Web Typography Specimen</title>
+  <link rel="stylesheet" href="../dist/web/libertinus-cjk.css" />
+  <style>
+    :root {
+      --bg: #fcfaf5;
+      --paper: #fffdf9;
+      --ink: #1c1a17;
+      --muted: #665f56;
+      --accent: #7d2f22;
+      --border: #dfd8cc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Libertinus Serif Hybrid", "Libertinus Serif", "Libertinus Serif CJK", serif;
+      line-height: 1.74;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 52px 32px 92px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 26px;
+      margin-bottom: 38px;
+    }
+    .eyebrow {
+      color: var(--accent);
+      font-variant: small-caps oldstyle-nums;
+      letter-spacing: 0.08em;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-size: 2.28rem;
+      font-weight: 700;
+      line-height: 1.28;
+      margin: 0 0 10px;
+    }
+    .subtitle {
+      font-size: 1.18rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0;
+    }
+    section { margin-bottom: 42px; }
+    h2 {
+      font-size: 1.26rem;
+      font-weight: 600;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin: 0 0 18px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 22px 26px;
+      box-shadow: 0 2px 10px rgba(30, 24, 18, 0.03);
+    }
+    .weights-list > div {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 1.16rem;
+    }
+    .weights-list > div:last-child { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      font-size: 0.80rem;
+      color: var(--muted);
+      font-variant: small-caps;
+      font-style: normal;
+      font-weight: 400;
+      width: 175px;
+    }
+    .w-400 { font-weight: 400; }
+    .w-600 { font-weight: 600; }
+    .w-700 { font-weight: 700; }
+    .it { font-style: italic; }
+    .locl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+    .locl-box {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .locl-label {
+      font-size: 0.8rem;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .locl-glyphs {
+      font-size: 1.6rem;
+      letter-spacing: 0.08em;
+      margin: 6px 0;
+    }
+    .locl-sample { font-size: 0.95rem; color: var(--muted); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .sandbox {
+      min-height: 145px;
+      outline: none;
+      font-size: 20px;
+      line-height: 1.75;
+    }
+    .vertical-demo {
+      writing-mode: vertical-rl;
+      height: 240px;
+      width: 100%;
+      font-size: 1.16rem;
+      line-height: 1.95;
+      padding: 20px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">Libertinus Serif CJK &amp; Hybrid &middot; 6-Style Book &amp; Kai Italic Family 1885–2026</div>
+      <h1>Libertinus 书宋与人文楷体：完整六字形泛中日韩排版家族</h1>
+      <p class="subtitle">正体书宋（400 / 600 / 700）+ 斜体映射人文楷书（Italic / Semibold Italic / Bold Italic），零基线跳动与完整 locl 支持</p>
+    </header>
+
+    <section>
+      <h2>1. 六字形阶梯（正体书宋 &times; 斜体人文楷书）</h2>
+      <div class="card weights-list">
+        <div class="w-400">
+          <span class="tag">Regular 400</span>
+          Libertinus 1885: 在黎曼流形 Riemannian Manifold 上定义拉普拉斯算子，久读温润舒朗。
+        </div>
+        <div class="w-400 it">
+          <span class="tag">Italic 400 (Kai)</span>
+          Libertinus Italic 1885: 定理叙述与书名引述自动切换书卷人文楷体，灰度与西文斜体一致。
+        </div>
+        <div class="w-600">
+          <span class="tag">Semibold 600</span>
+          Libertinus 1924: 定理与次级标题书宋字重，中宫通透，富有传统活版印刷质感。
+        </div>
+        <div class="w-600 it">
+          <span class="tag">Semibold Italic 600</span>
+          Libertinus Semibold Italic 1924: 中黑楷体斜体，适用于章节导语、推论与重点强调。
+        </div>
+        <div class="w-700">
+          <span class="tag">Bold 700</span>
+          Libertinus 2026: 章节主标题粗宋，浓淡均衡，与西文 Bold 衬线干粗度精确呼应。
+        </div>
+        <div class="w-700 it">
+          <span class="tag">Bold Italic 700</span>
+          Libertinus Bold Italic 2026: 粗楷斜体匹配西文 Bold Italic，庄重饱满而不糊字。
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. 多语种 Pan-CJK 地区规范字形自动切换（HTML <code>lang</code> &rarr; OpenType <code>locl</code>）</h2>
+      <div class="locl-grid">
+        <div class="locl-box" lang="zh-CN">
+          <div class="locl-label">lang="zh-CN" (简体)</div>
+          <div class="locl-glyphs">骨 過 曜 直 真 雪 禅 刃</div>
+          <div class="locl-sample">古典书籍印刷与<em>现代屏幕阅读</em>兼顾。</div>
+        </div>
+        <div class="locl-box" lang="zh-TW">
+          <div class="locl-label">lang="zh-TW" (臺灣繁體)</div>
+          <div class="locl-glyphs">骨 過 曜 直 真 雪 禪 刃</div>
+          <div class="locl-sample">古典書籍印刷與<em>現代螢幕閱讀</em>兼顧。</div>
+        </div>
+        <div class="locl-box" lang="zh-HK">
+          <div class="locl-label">lang="zh-HK" (香港繁體)</div>
+          <div class="locl-glyphs">骨 過 曜 直 真 雪 禪 刃</div>
+          <div class="locl-sample">古典書籍印刷與<em>現代熒幕閱讀</em>兼顧。</div>
+        </div>
+        <div class="locl-box" lang="ja">
+          <div class="locl-label">lang="ja" (日本語)</div>
+          <div class="locl-glyphs">骨 過 曜 直 真 雪 禅 刃</div>
+          <div class="locl-sample">西洋の活版印刷と<em>東洋の明朝体・楷書</em>が調和する。</div>
+        </div>
+        <div class="locl-box" lang="ko">
+          <div class="locl-label">lang="ko" (한국어)</div>
+          <div class="locl-glyphs">骨 過 曜 直 真 雪 禪 刃</div>
+          <div class="locl-sample">서양 고전 세리프와 <em>동양 명조체・해서체</em>의 조화.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. 实时混排交互沙盒（支持 HTML <code>&lt;em&gt;</code> 斜体楷书与字重切换）</h2>
+      <div class="controls">
+        <label>字号：<input type="range" id="sz" min="14" max="44" value="20" /> <span id="szVal">20px</span></label>
+        <label>字重：
+          <select id="wt">
+            <option value="400">Regular (400)</option>
+            <option value="600">Semibold (600)</option>
+            <option value="700">Bold (700)</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="itChk" /> 全局斜体（Kai Italic）</label>
+      </div>
+      <div class="card sandbox" id="box" contenteditable="true" spellcheck="false">
+        In differential geometry, <strong>定理 1.1（<em>Hodge 分解定理</em>）</strong>指出：在<em>紧致定向黎曼流形 Compact Oriented Riemannian Manifold</em> 上，微分形式空间可唯一正交分解（1885–2026）。正体书宋与 <em>斜体人文楷书（東洋の楷書・한국어 해서체）</em> 在同一行高下自然切换，无任何基线或行距跳动。
+      </div>
+    </section>
+
+    <section>
+      <h2>4. 竖排古籍与文学排版支持（OpenType <code>vert</code> / <code>vhea</code> / <code>vmtx</code>）</h2>
+      <div class="card vertical-demo" lang="zh-TW">
+        夫天地者，萬物之逆旅也；光陰者，百代之過客也。<em>Libertinus 1885 與「書宋・人文楷體」</em>在直排模式下亦能正確調用縱排標點（《》「」、。）與垂直度量表。
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const sz = document.getElementById('sz');
+    const szVal = document.getElementById('szVal');
+    const wt = document.getElementById('wt');
+    const itChk = document.getElementById('itChk');
+    const box = document.getElementById('box');
+    sz.addEventListener('input', () => {
+      box.style.fontSize = sz.value + 'px';
+      szVal.textContent = sz.value + 'px';
+    });
+    wt.addEventListener('change', () => {
+      box.style.fontWeight = wt.value;
+    });
+    itChk.addEventListener('change', () => {
+      box.style.fontStyle = itChk.checked ? 'italic' : 'normal';
+    });
+  </script>
+</body>
+</html>

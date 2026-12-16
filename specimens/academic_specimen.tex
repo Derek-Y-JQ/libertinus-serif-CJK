@@ -1,0 +1,131 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[top=1.50cm,bottom=1.50cm,left=1.90cm,right=1.90cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{unicode-math}
+\usepackage{xeCJK}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{microtype}
+
+% Page & typographic colors
+\definecolor{ink}{HTML}{1B1A18}
+\definecolor{accent}{HTML}{7A2E22}
+\definecolor{muted}{HTML}{5C564E}
+\definecolor{rulecol}{HTML}{D6CFC4}
+\pagecolor[HTML]{FCFBF8}
+\color{ink}
+
+% 1. Primary Academic Setup: Upstream Libertinus Serif + Math + 6-Style Libertinus Serif CJK
+\setmainfont{LibertinusSerif}[
+  Path = /usr/local/texlive/2025/texmf-dist/fonts/opentype/public/libertinus-fonts/,
+  Extension = .otf,
+  UprightFont = *-Regular,
+  BoldFont = *-Bold,
+  ItalicFont = *-Italic,
+  BoldItalicFont = *-BoldItalic,
+  FontFace = {sb}{n}{*-Semibold},
+  FontFace = {sb}{it}{*-SemiboldItalic},
+  Numbers = {Proportional, OldStyle},
+  Ligatures = TeX
+]
+\setmathfont{LibertinusMath-Regular.otf}[
+  Path = /usr/local/texlive/2025/texmf-dist/fonts/opentype/public/libertinus-fonts/
+]
+
+\setCJKmainfont{LibertinusSerifCJK}[
+  Path = ../dist/standalone/,
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  ItalicFont = *-Italic,
+  BoldFont = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  FontFace = {sb}{n}{*-Semibold},
+  FontFace = {sb}{it}{*-SemiboldItalic}
+]
+
+% Regional Pan-CJK locl test faces
+\newCJKfontfamily\cjkSC{LibertinusSerifCJK-Regular.ttf}[Path=../dist/standalone/, Language=Chinese Simplified]
+\newCJKfontfamily\cjkTC{LibertinusSerifCJK-Regular.ttf}[Path=../dist/standalone/, Language=Chinese Traditional]
+\newCJKfontfamily\cjkJP{LibertinusSerifCJK-Regular.ttf}[Path=../dist/standalone/, Script=CJK, Language=Japanese]
+\newCJKfontfamily\cjkKR{LibertinusSerifCJK-Regular.ttf}[Path=../dist/standalone/, Script=CJK, Language=Korean]
+
+% 2. Single-file 6-Style Hybrid Font Family (Western Libertinus + Pan-CJK Serif & Kai in one family)
+\newfontfamily\hybridFam{LibertinusSerifHybrid}[
+  Path = ../dist/hybrid/,
+  Extension = .ttf,
+  UprightFont = *-Regular,
+  ItalicFont = *-Italic,
+  BoldFont = *-Bold,
+  BoldItalicFont = *-BoldItalic,
+  FontFace = {sb}{n}{*-Semibold},
+  FontFace = {sb}{it}{*-SemiboldItalic},
+  Numbers = {OldStyle, Proportional}
+]
+
+\newcommand{\semibold}{\fontseries{sb}\selectfont}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.32em}
+\linespread{1.15}
+
+\begin{document}
+
+% Header Banner
+{\color{accent}\textsc{Typeface Specimen \& Academic Proof} \hfill \textsc{6-Style Family $\cdot$ Version 1.000 $\cdot$ SIL OFL 1.1}}\\[-0.45em]
+{\color{rulecol}\rule{\textwidth}{0.6pt}}\\[0.35em]
+{\LARGE\textbf{Libertinus Serif CJK：古典西文衬线配对多语种书宋与楷体}}\\[0.2em]
+{\large\semibold Harmonizing Pan-CJK Book Songti \& Humanist Kai Italic with 19th-Century Serif Typography}\\[0.15em]
+{\small\color{muted}Regular / Italic (400) $\cdot$ Semibold / Semibold Italic (600) $\cdot$ Bold / Bold Italic (700) \quad|\quad Standalone \& Hybrid OpenType}
+\vspace{0.25em}
+
+\section*{1.\quad 学术论文、定理斜体（楷体）与数学公式混排}
+
+设 $(M, g)$ 为紧致无边黎曼流形（\textit{compact Riemannian manifold without boundary}），局部度量记作 $ds^2 = g_{ij}\,dx^i dx^j$。对于光滑函数 $f \in C^\infty(M)$，\textsc{Laplace--Beltrami} 算子 $\Delta_g$ 定义为：
+\[
+  \Delta_g f = \operatorname{div}(\operatorname{grad} f)
+  = \frac{1}{\sqrt{\det g}} \frac{\partial}{\partial x^i}
+    \left( \sqrt{\det g}\; g^{ij} \frac{\partial f}{\partial x^j} \right),
+  \qquad \int_M (\Delta_g u)\, v \, d\mathrm{vol}_g = -\int_M \langle \nabla u, \nabla v \rangle_g \, d\mathrm{vol}_g.
+\]
+\textbf{定理 1.1（\textit{Hodge 分解定理}）.}\quad \textit{在紧致定向黎曼流形 $M$ 上，任意 $k$-微分形式空间 $\Omega^k(M)$ 均可唯一正交直和分解为调和形式、恰当形式与余恰当形式：} $\Omega^k(M) = \mathcal{H}^k(M) \oplus \operatorname{im} d \oplus \operatorname{im} d^*$。\textit{定理叙述自动由正姿人文楷体（Kai Italic）与西文手写斜体（Cursive Italic）协同呈现，灰度与行高严丝合缝。}
+
+\section*{2.\quad 六字重与正斜体阶梯（6-Style Weight \& Italic Matrix）}
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textsc{Style \& Weight} & \textsc{Harmonized Latin \& Pan-CJK Sample} \\
+\midrule
+\textbf{Regular (400)} &
+  {\normalfont Libertinus Book 1885 — 温润铅印书宋，横画增温而顿角圆润，久读舒朗。} \\
+\textit{Italic (400 Kai)} &
+  {\itshape Libertinus Italic 1885 — 书卷人文楷体，定理陈述、文献引述与术语强调自然过渡。} \\
+{\semibold Semibold (600)} &
+  {\semibold Libertinus Semibold 1924 — 中黑次级标题书宋，灰度饱满且中宫内白通透。} \\
+{\semibold\itshape Semibold Italic (600)} &
+  {\semibold\itshape Libertinus Semibold Italic 1924 — 中黑楷体斜体，适用于小节导语与推论强调。} \\
+\textbf{Bold (700)} &
+  {\textbf{Libertinus Bold 2026 — 章节主标题粗宋，笔干厚实稳健，与西文粗体浑然一体。}} \\
+\textbf{\textit{Bold Italic (700)}} &
+  {\bfseries\itshape Libertinus Bold Italic 2026 — 粗楷斜体匹配西文 Bold Italic，兼具书法张力与庄重感。} \\
+\bottomrule
+\end{tabular}
+
+\section*{3.\quad 多语种 Pan-CJK 地区字形切换（OpenType \texttt{locl} Verification）}
+
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textsc{Locale Tag} & \textsc{Orthography Sample} & \textsc{Glyph Comparison} \\
+\midrule
+\texttt{ZHS}（简体中文） & {\cjkSC 古典活版印刷与现代数字排版的融合美学} & {\cjkSC 骨 過 曜 直 真 雪 禅 刃} \\
+\texttt{ZHT}（繁體中文） & {\cjkTC 古典活版印刷與現代數位排版的融合美學} & {\cjkTC 骨 過 曜 直 真 雪 禪 刃} \\
+\texttt{JAN}（日本語）   & {\cjkJP 西洋の活版印刷と東洋の明朝体が美しく調和する} & {\cjkJP 骨 過 曜 直 真 雪 禅 刃} \\
+\texttt{KOR}（{\CJKspace 한국어}） & {\CJKspace\cjkKR 서양 고전 세리프와 동양 명조체의 자연스러운 조화} & {\cjkKR 骨 過 曜 直 真 雪 禪 刃} \\
+\bottomrule
+\end{tabular}
+
+\section*{4.\quad 单文件六字形合并版（Single-Family \texttt{Libertinus Serif Hybrid}）}
+
+仅调用单一合并家族 \texttt{LibertinusSerifHybrid}（无需 \texttt{xeCJK}），即可直出正体书宋、\textit{斜体楷书}、小型大写与多语种文字：
+
+{\hybridFam {\addfontfeature{Letters=SmallCaps}Libertinus Hybrid 1885:} 单文件正体书宋与 \textit{斜体人文楷书（Cursive Italic \& Kai：書道・かな・한글）}、{\semibold\itshape Semibold Italic 次标题} 以及 \textbf{\textit{Bold Italic 主标题强调}} 在同一字体家族内无缝切换。}
+
+\end{document}

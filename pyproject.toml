@@ -1,0 +1,16 @@
+[project]
+name = "libertinus-cjk-serif"
+version = "1.0.0"
+description = "Humanist Pan-CJK Book Songti & Kai Italic font family harmonized with Libertinus Serif (SIL OFL 1.1)"
+readme = "README.md"
+license = "OFL-1.1"
+requires-python = ">=3.11"
+dependencies = [
+    "brotli>=1.2.0",
+    "fonttools>=4.55.0",
+    "numpy>=2.0.0",
+    "pillow>=11.0.0",
+]
+
+[tool.uv]
+package = false
