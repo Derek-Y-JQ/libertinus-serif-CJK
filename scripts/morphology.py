@@ -36,16 +36,22 @@ class MorphologyConfig:
     pivot_y: float = 380.0
     # Vertical optical baseline shift (in 1000-UPM font units, after scaling)
     shift_y: float = -28.0
-    # Horizontal stroke half-edge expansion (adds up to ~2 * horiz_warmth to simple horizontals)
-    horiz_warmth: float = 1.65
-    # Convex corner / uroko fillet radius (font units before scaling)
-    r_convex: float = 8.5
-    # Concave inner-corner micro-fillet radius (font units before scaling)
-    r_concave: float = 2.8
+    # Exact horizontal-stroke thickening (font units): Minkowski sum with a vertical
+    # segment, so horizontals gain this much while vertical stem widths are unchanged.
+    horiz_gain: float = 10.0
+    # Convex corner / beak fillet radius (font units before scaling)
+    r_convex: float = 14.0
+    # Concave fillet radius: brackets every stem/stroke junction like Libertinus serifs
+    r_concave: float = 16.0
     # Minimum turning angle (degrees) to treat an on-curve vertex as a corner
     min_corner_deg: float = 22.0
     # Maximum fraction of an adjacent segment arm that a corner fillet may consume
-    max_arm_frac: float = 0.36
+    max_arm_frac: float = 0.40
+    # Uroko (triangular end-of-horizontal beak) size factor, 1.0 = Source Han size
+    uroko_scale: float = 0.6
+    # Slanted pen entry at the left end of horizontals, as a fraction of stroke height
+    # (top-left corner pushed left, bottom-left corner pulled right)
+    entry_slant: float = 0.45
 
 
 def is_cjk_target_codepoint(cp: int) -> bool:
@@ -276,91 +282,6 @@ def canonicalize_contour(
     return segments
 
 
-def apply_horizontal_warmth(
-    contours: List[List[Segment]], base_warmth: float
-) -> List[List[Segment]]:
-    """
-    Gently thicken horizontal edges to reduce modern Songti's extreme stroke contrast.
-    Automatically tapers down on dense multi-horizontal glyphs (e.g. 書, 量, 鬱)
-    so counters remain open and breathable.
-    """
-    if base_warmth <= 0.0:
-        return contours
-
-    # Estimate horizontal edge density in this glyph
-    horiz_span = 0.0
-    for segs in contours:
-        for p0, _q, p1 in segs:
-            dx = abs(p1[0] - p0[0])
-            dy = abs(p1[1] - p0[1])
-            if dx > 60.0 and dx > 2.2 * dy:
-                horiz_span += dx
-
-    # Simple char like '一' or '十' has horiz_span ~ 1700 (top+bottom of 1 stroke).
-    # Dense char like '書' (8+ horizontals) has horiz_span ~ 10000+.
-    est_h_strokes = max(1.0, horiz_span / 1600.0)
-    # Taper smoothly: full warmth for 1-3 horizontals, ~45% for 8 horizontals, ~25% for 14+
-    effective_warmth = base_warmth / (1.0 + 0.18 * max(0.0, est_h_strokes - 2.0))
-    if effective_warmth < 0.15:
-        return contours
-
-    warmed: List[List[Segment]] = []
-    for segs in contours:
-        n = len(segs)
-        if n < 2:
-            warmed.append(segs)
-            continue
-
-        # Compute per-vertex vertical shift from adjacent horizontal tangent tendency.
-        # In CW outer contours (and CCW inner holes!), top edge runs +x (shift +y)
-        # and bottom edge runs -x (shift -y): dy = warmth * tx * |tx|.
-        v_shifts: List[float] = []
-        for i in range(n):
-            prev_p0, prev_q, p_cur = segs[i - 1]
-            _p_cur2, cur_q, next_p1 = segs[i]
-
-            vin_x = p_cur[0] - (prev_q[0] if prev_q is not None else prev_p0[0])
-            vin_y = p_cur[1] - (prev_q[1] if prev_q is not None else prev_p0[1])
-            lin = math.hypot(vin_x, vin_y) or 1.0
-
-            vout_x = (cur_q[0] if cur_q is not None else next_p1[0]) - p_cur[0]
-            vout_y = (cur_q[1] if cur_q is not None else next_p1[1]) - p_cur[1]
-            lout = math.hypot(vout_x, vout_y) or 1.0
-
-            tx_in = vin_x / lin
-            tx_out = vout_x / lout
-            # Pick dominant horizontal influence if vertex bounds a horizontal run
-            dy_in = tx_in * abs(tx_in)
-            dy_out = tx_out * abs(tx_out)
-            if abs(dy_in) >= abs(dy_out):
-                dy = effective_warmth * dy_in
-            else:
-                dy = effective_warmth * dy_out
-            v_shifts.append(dy)
-
-        new_segs: List[Segment] = []
-        for i in range(n):
-            p0, q, p1 = segs[i]
-            dy0 = v_shifts[i]
-            dy1 = v_shifts[(i + 1) % n]
-            np0 = (p0[0], p0[1] + dy0)
-            np1 = (p1[0], p1[1] + dy1)
-            if q is None:
-                nq = None
-            else:
-                # Shift control point along chord tangent
-                cdx = p1[0] - p0[0]
-                cdy = p1[1] - p0[1]
-                clen = math.hypot(cdx, cdy) or 1.0
-                ctx = cdx / clen
-                dq = effective_warmth * ctx * abs(ctx)
-                nq = (q[0], q[1] + 0.5 * (dy0 + dy1) * 0.5 + 0.5 * dq)
-            new_segs.append((np0, nq, np1))
-        warmed.append(new_segs)
-
-    return warmed
-
-
 def soften_contour_corners(
     segs: List[Segment],
     r_convex: float,
@@ -502,61 +423,158 @@ def soften_contour_corners(
     return out
 
 
-def encode_truetype_contours(
-    contours: List[List[Segment]],
-    scale: float,
-    pivot_x: float,
-    pivot_y: float,
-    shift_y: float,
-) -> Tuple[_g_l_y_f.GlyphCoordinates, List[int], bytearray]:
+# ---------------------------------------------------------------------------
+# Structural stroke reshaping (operates on raw Source Han Serif outlines)
+# ---------------------------------------------------------------------------
+
+
+def _is_hline(seg: Segment, direction: int, min_len: float = 40.0) -> bool:
+    p0, q, p1 = seg
+    if q is not None:
+        return False
+    dx = p1[0] - p0[0]
+    dy = p1[1] - p0[1]
+    return dx * direction > min_len and abs(dy) <= 0.12 * abs(dx)
+
+
+def _map_points(seg: Segment, fn) -> Segment:
+    p0, q, p1 = seg
+    return (fn(p0), fn(q) if q is not None else None, fn(p1))
+
+
+def reshape_horizontal_strokes(
+    segs: List[Segment], uroko_scale: float, entry_slant: float
+) -> List[Segment]:
     """
-    Encode canonical segments back into compact TrueType glyf coordinates, endPts, and flags
-    (collapsing implicit midpoints between consecutive off-curve points when exact,
-    and applying affine scale + vertical baseline shift).
+    Make Source Han Serif horizontals read like Libertinus strokes:
+      * shrink the uroko (the triangular beak at the right end of a horizontal)
+        towards the stroke end, so it becomes a small bracketed terminal;
+      * slant the left end into a pen-entry wedge.
+    Both edits are local to a single horizontal stroke and are skipped whenever the
+    expected outline pattern (flat top edge going right, flat bottom edge going left)
+    is not found, so non-horizontal strokes are untouched.
     """
-    all_pts: List[Tuple[int, int]] = []
-    all_flags = bytearray()
-    end_pts: List[int] = []
+    n = len(segs)
+    if n < 4:
+        return segs
+    segs = list(segs)
 
-    def xform(pt: Tuple[float, float]) -> Tuple[int, int]:
-        x = (pt[0] - pivot_x) * scale + pivot_x
-        y = (pt[1] - pivot_y) * scale + pivot_y + shift_y
-        return (int(round(x)), int(round(y)))
+    # --- Uroko: top edge (+x) -> rising beak -> ... -> bottom edge (-x)
+    if uroko_scale < 0.999:
+        i = 0
+        while i < n:
+            top = segs[i - 1]
+            rise = segs[i]
+            a = rise[0]
+            peak = rise[2]
+            if (
+                _is_hline(top, +1)
+                and rise[1] is None
+                and 10.0 <= peak[1] - a[1] <= 120.0
+                and 5.0 <= peak[0] - a[0] <= 140.0
+            ):
+                # walk forward to the bottom edge
+                j, steps = i + 1, 0
+                while steps < 7 and not _is_hline(segs[j % n], -1):
+                    j += 1
+                    steps += 1
+                bottom = segs[j % n]
+                if steps < 7 and _is_hline(bottom, -1):
+                    b = bottom[0]
+                    thick = a[1] - b[1]
+                    region = [segs[k % n] for k in range(i, j)]
+                    xs = [pt[0] for sg in region for pt in (sg[0], sg[1], sg[2]) if pt is not None]
+                    xr = max(xs)
+                    if 8.0 <= thick <= 90.0 and min(xs) >= a[0] - 2.0 and xr - b[0] < 80.0:
+                        s_ = uroko_scale
 
-    for segs in contours:
-        if not segs:
-            continue
-        m = len(segs)
-        # Pre-transform points and omit TrueType implicit on-curve midpoints between consecutive quads
-        x_p0 = [xform(s[0]) for s in segs]
-        x_q = [xform(s[1]) if s[1] is not None else None for s in segs]
+                        def fn(pt, a=a, xr=xr, s_=s_):
+                            x = xr - (xr - pt[0]) * s_
+                            y = a[1] + (pt[1] - a[1]) * s_ if pt[1] > a[1] else pt[1]
+                            return (x, y)
 
-        c_pts: List[Tuple[int, int]] = []
-        c_flags: List[int] = []
-        for idx in range(m):
-            tp0 = x_p0[idx]
-            prev_q = x_q[(idx - 1) % m]
-            cur_q = x_q[idx]
-            # If surrounded by two off-curve points and tp0 is within 1 unit of their midpoint, omit tp0
-            omit_on = False
-            if prev_q is not None and cur_q is not None:
-                mx = 0.5 * (prev_q[0] + cur_q[0])
-                my = 0.5 * (prev_q[1] + cur_q[1])
-                if abs(tp0[0] - mx) <= 1.0 and abs(tp0[1] - my) <= 1.0:
-                    omit_on = True
-            if not omit_on:
-                if not c_pts or c_pts[-1] != tp0 or c_flags[-1] != 1:
-                    c_pts.append(tp0)
-                    c_flags.append(1)
-            if cur_q is not None:
-                c_pts.append(cur_q)
-                c_flags.append(0)
-        if len(c_pts) >= 3:
-            all_pts.extend(c_pts)
-            all_flags.extend(c_flags)
-            end_pts.append(len(all_pts) - 1)
+                        new_a = fn(a)
+                        p0t, qt, _ = top
+                        segs[(i - 1) % n] = (p0t, qt, new_a)
+                        for k in range(i, j):
+                            sg = segs[k % n]
+                            if k == i:
+                                segs[k % n] = (new_a, None, fn(sg[2]))
+                            else:
+                                segs[k % n] = _map_points(sg, fn)
+                        # last region segment must still end exactly at b
+                        lp0, lq, _ = segs[(j - 1) % n]
+                        segs[(j - 1) % n] = (lp0, lq, b)
+                        i = j
+                        continue
+            i += 1
 
-    return _g_l_y_f.GlyphCoordinates(all_pts), end_pts, all_flags
+    # --- Entry wedge: bottom edge (-x) -> short left side -> top edge (+x)
+    if entry_slant > 0.0:
+        for i in range(n):
+            bottom = segs[i - 1]
+            side = segs[i]
+            top = segs[(i + 1) % n]
+            if not (_is_hline(bottom, -1) and _is_hline(top, +1)):
+                continue
+            bl, q, tl = side
+            if q is not None:
+                continue
+            h = tl[1] - bl[1]
+            if not (8.0 <= h <= 90.0 and abs(tl[0] - bl[0]) <= 0.8 * h):
+                continue
+            new_tl = (tl[0] - entry_slant * h, tl[1])
+            new_bl = (bl[0] + 0.5 * entry_slant * h, bl[1])
+            segs[i - 1] = (bottom[0], None, new_bl)
+            segs[i] = (new_bl, None, new_tl)
+            segs[(i + 1) % n] = (new_tl, None, top[2])
+    return segs
+
+
+def _harmonize_glyph_path(path, cfg: "MorphologyConfig", cos_thresh: float):
+    """Reshape strokes, thicken horizontals, then fillet corners and bracket joins."""
+    from scripts import stroke_ops as so
+
+    original = so.path_to_segments(path)
+    n_ref = so.contour_count(so.clockwise(path))
+    contours = [
+        reshape_horizontal_strokes(segs, cfg.uroko_scale, cfg.entry_slant) for segs in original
+    ]
+    shaped = so.clockwise(so.segments_to_path(contours))
+    # A reshaped stroke end may touch a neighbouring stroke (or open a sliver). Revert
+    # reshaped contours one at a time until the topology matches the source glyph.
+    changed = [k for k in range(len(contours)) if contours[k] != original[k]]
+    while so.contour_count(shaped) != n_ref and changed:
+        k = changed.pop()
+        contours[k] = original[k]
+        shaped = so.clockwise(so.segments_to_path(contours))
+
+    # Density-adaptive horizontal gain: dense glyphs (書, 量, 鬱) get less, and the
+    # gain is halved again if any counter would close up.
+    horiz_span = 0.0
+    for segs in so.path_to_segments(shaped):
+        for p0, _q, p1 in segs:
+            dx, dy = abs(p1[0] - p0[0]), abs(p1[1] - p0[1])
+            if dx > 60.0 and dx > 2.2 * dy:
+                horiz_span += dx
+    est_h_strokes = max(1.0, horiz_span / 1600.0)
+    gain = cfg.horiz_gain / (1.0 + 0.07 * max(0.0, est_h_strokes - 4.0))
+    # Strokes that nearly touch may merge (harmless at text size), but no counter may
+    # close up; pin-hole counters enclosed by the thickening are filled.
+    holes_ref = so.hole_count(shaped)
+    thick = shaped
+    while gain >= 1.0:
+        cand = so.drop_specks(so.clockwise(so.minkowski_segment(shaped, 0.0, gain)), 120.0)
+        if so.hole_count(cand) >= holes_ref:
+            thick = cand
+            break
+        gain *= 0.5
+
+    soft = [
+        soften_contour_corners(segs, cfg.r_convex, cfg.r_concave, cos_thresh, cfg.max_arm_frac)
+        for segs in so.path_to_segments(thick)
+    ]
+    return so.segments_to_path(soft)
 
 
 def process_cjk_glyphs(
@@ -565,91 +583,48 @@ def process_cjk_glyphs(
     glyph_filter: Set[str] | None = None,
 ) -> int:
     """
-    Apply humanist CJK morphology transformation in-place to target glyphs in `font`.
+    Apply the Libertinus-harmonized Songti transformation in-place to target glyphs.
     Returns the number of modified glyphs.
     """
+    from scripts import stroke_ops as so
+
     glyf = font["glyf"]
     hmtx = font["hmtx"].metrics
+    gs = font.getGlyphSet()
     targets = glyph_filter if glyph_filter is not None else classify_target_cjk_glyphs(font)
     cos_thresh = math.cos(math.radians(cfg.min_corner_deg))
+    s = cfg.scale
 
-    modified = 0
-    empty_prog = ttProgram.Program()
-
+    # Build every new outline from the untouched glyph set first (composites are
+    # decomposed so no base glyph is transformed twice).
+    new_glyphs = {}
+    failed = []
     for gname in targets:
-        if gname not in glyf:
+        if gname not in glyf or glyf[gname].numberOfContours == 0:
             continue
-        g = glyf[gname]
-        if g.numberOfContours == 0:
+        path = so.glyph_to_path(gs, gname)
+        if not list(path.contours):
             continue
-
+        try:
+            out = _harmonize_glyph_path(path, cfg, cos_thresh)
+        except Exception:  # pathops.PathOpsError: keep the source outline for this glyph
+            out = path
+            failed.append(gname)
         adv_w = hmtx.get(gname, (1000, 0))[0]
         pivot_x = 0.5 * adv_w
+        out = out.transform(s, 0, 0, s, pivot_x * (1 - s), cfg.pivot_y * (1 - s) + cfg.shift_y)
+        new_glyphs[gname] = so.path_to_ttglyph(out)
 
-        if g.isComposite():
-            # Scale pure-translation component offsets consistently; components themselves are transformed
-            for comp in g.components:
-                if hasattr(comp, "x") and hasattr(comp, "y"):
-                    if not hasattr(comp, "transform"):
-                        comp.x = int(round(comp.x * cfg.scale))
-                        comp.y = int(round(comp.y * cfg.scale))
-            g.program = empty_prog
-            modified += 1
-            continue
-
-        # Extract raw contours
-        coords = g.coordinates
-        end_pts = g.endPtsOfContours
-        flags = g.flags
-
-        raw_contours: List[List[Segment]] = []
-        start = 0
-        for end in end_pts:
-            c_pts = coords[start : end + 1]
-            c_flg = flags[start : end + 1]
-            start = end + 1
-            segs = canonicalize_contour(c_pts, c_flg)
-            if segs:
-                raw_contours.append(segs)
-
-        if not raw_contours:
-            continue
-
-        # 1. Density-adaptive horizontal stroke warmth
-        warm_contours = apply_horizontal_warmth(raw_contours, cfg.horiz_warmth)
-
-        # 2. De-Casteljau quadratic corner & uroko filleting
-        soft_contours = [
-            soften_contour_corners(
-                segs, cfg.r_convex, cfg.r_concave, cos_thresh, cfg.max_arm_frac
-            )
-            for segs in warm_contours
-        ]
-
-        # 3. Optical face scaling & vertical baseline alignment
-        new_coords, new_ends, new_flags = encode_truetype_contours(
-            soft_contours, cfg.scale, pivot_x, cfg.pivot_y, cfg.shift_y
-        )
-        if not new_ends:
-            continue
-
-        g.coordinates = new_coords
-        g.endPtsOfContours = new_ends
-        g.flags = new_flags
-        g.numberOfContours = len(new_ends)
+    empty_prog = ttProgram.Program()
+    for gname, g in new_glyphs.items():
         g.program = empty_prog
+        glyf[gname] = g
         g.recalcBounds(glyf)
-        # Update LSB in hmtx to match new xMin
-        hmtx[gname] = (adv_w, g.xMin)
-        modified += 1
-
-    # Recalculate composite bounds after all simple components are updated
-    for gname in targets:
-        if gname in glyf and glyf[gname].isComposite():
-            g = glyf[gname]
-            g.recalcBounds(glyf)
-            adv_w = hmtx.get(gname, (1000, 0))[0]
-            hmtx[gname] = (adv_w, g.xMin)
+        adv_w = hmtx.get(gname, (1000, 0))[0]
+        hmtx[gname] = (adv_w, getattr(g, "xMin", 0))
+    modified = len(new_glyphs)
+    if failed:
+        print(f"  [morphology] {len(failed)} glyph(s) kept unreshaped (boolean op failure)")
 
     # Strip font-wide hinting bytecode tables if present and configure modern symmetric anti-aliasing gasp
     for tbl in ("fpgm", "prep", "cvt "):
@@ -658,7 +633,6 @@ def process_cjk_glyphs(
 
     from fontTools.ttLib import newTable
     gasp = newTable("gasp")
-    # 0x000F = GASP_GRIDFIT | GASP_DOGRAY | GASP_SYMMETRIC_GRIDFIT | GASP_SYMMETRIC_SMOOTHING
     gasp.gaspRange = {0xFFFF: 0x000A}  # Symmetric smoothing + grayscale (crisp book rendering on Win/Linux/Web)
     font["gasp"] = gasp
 

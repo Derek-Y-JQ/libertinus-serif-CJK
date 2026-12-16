@@ -2,9 +2,9 @@
 
 面向 **Libertinus Serif**（及 **Libertinus Math**）深度调校的**完整六字形（3 字重 × 正斜体）泛中日韩（Pan-CJK）书宋与人文楷体家族**。
 
-全系基于 **SIL Open Font License 1.1** 开源协议构建：
-- **正体（Regular / Semibold / Bold）**：衍生自 Adobe 思源宋体可变母版（Source Han Serif VF），经光学字重校准、密度自适应横画增温、二次贝塞尔圆角顿角柔化及基线重心对齐，完整覆盖 **65,535** 个泛中日韩字形及五地区 `locl`（简 `ZHS`、台繁 `ZHT`、港繁 `ZHH`、日 `JAN`、韩 `KOR`）自动字形切换。
-- **斜体（Italic / Semibold Italic / Bold Italic）**：遵循中文学术与书籍排版规范，将斜体样式槽位映射为**正姿人文楷书**（衍生自霞鹜文楷 `LXGW WenKai` Light / Regular / Medium 三母版并经轮廓法向增温与基线对齐），完整覆盖全部 20,992 基本汉字、6,592 扩展 A、日文假名及 11,172 韩文音节，与 `Libertinus Serif Italic` 手写斜体在定理陈述、文献引述与强调文本中浑然一体。
+全系基于 **SIL Open Font License 1.1** 开源协议构建。设计目标不是给上游字体加滤镜，而是让中文字形和 Libertinus 用**同一支笔**写出来：
+- **正体（Regular / Semibold / Bold）**：衍生自 Adobe 思源宋体可变母版（Source Han Serif VF），按 Libertinus 的横竖粗细比重新分配笔画重量：横画用「轮廓 × 竖直线段」闵可夫斯基和**真实加粗 10–17 单位**（竖画宽度不变），右端三角形笔锋（鳞）**缩小到 60%**，横画左端改为**斜切入笔**，横竖相接处加 **托槽圆角**（对应 Libertinus 带托槽的衬线），再做字面缩放与基线对齐。完整覆盖 **65,535** 个泛中日韩字形及五地区 `locl`（简 `ZHS`、台繁 `ZHT`、港繁 `ZHH`、日 `JAN`、韩 `KOR`）自动字形切换。
+- **斜体（Italic / Semibold Italic / Bold Italic）**：遵循中文学术排版惯例，斜体槽位映射为**正姿楷书**，但不再直接使用霞鹜文楷的单线笔画：先把文楷（Light / Regular / Medium）笔画收细成笔芯，再用一支 **20–23° 的平头笔**沿笔芯扫一遍，得到竖粗横细、撇捺随笔势变化、收笔带斜切口的**平头笔楷书**，与 Libertinus Serif Italic 的阔笔手写斜体同源。密集字（書、鬱、龍）自动减小收细量，保证笔画不丢失。完整覆盖全部 20,992 基本汉字、6,592 扩展 A、日文假名及 11,172 韩文音节。
 
 ![XeLaTeX 学术论文与六字形混排样张](specimens/academic_specimen.png)
 
@@ -14,14 +14,16 @@
 
 ## 一、六字形调校参数矩阵（1000 UPM）
 
-| 样式（Style） | CSS 字重 / 样式 | 上游开源母版（SIL OFL 1.1） | 核心几何调校参数 | 字面缩放 / 基线偏移 | 垂直行高锁定 |
+笔画粗细目标取自 Libertinus 实测（竖/横）：Regular 79/42，Semibold 110/46，Bold 130/48；Italic 76/42，Semibold Italic 119/46，Bold Italic 121/48。
+
+| 样式（Style） | CSS 字重 / 样式 | 上游开源母版（SIL OFL 1.1） | 笔形改造参数 | 字面缩放 / 基线偏移 | 垂直行高锁定 |
 | :--- | :---: | :--- | :--- | :---: | :---: |
-| **Regular** | `400 normal` | Source Han Serif VF | `wght=435`, 横画增温 `2.10`, 圆角 `12.0 / 3.2` | `91.5%` / `-28` | `894 / -246 / 0` |
-| **Italic** | `400 italic` | LXGW WenKai Light | 法向增温 `+2.15u`（正姿人文书卷楷体） | `95.5%` / `-6` | `894 / -246 / 0` |
-| **Semibold** | `600 normal` | Source Han Serif VF | `wght=605`, 横画增温 `2.70`, 圆角 `11.5 / 2.9` | `91.5%` / `-28` | `894 / -246 / 0` |
-| **SemiboldItalic** | `600 italic` | LXGW WenKai Regular | 法向增温 `+2.25u`（中黑人文楷体） | `95.5%` / `-6` | `894 / -246 / 0` |
-| **Bold** | `700 normal` | Source Han Serif VF | `wght=685`, 横画增温 `3.20`, 圆角 `11.0 / 2.6` | `91.5%` / `-28` | `894 / -246 / 0` |
-| **BoldItalic** | `700 italic` | LXGW WenKai Medium | 法向增温 `+1.40u`（粗楷斜体强调） | `95.5%` / `-6` | `894 / -246 / 0` |
+| **Regular** | `400 normal` | Source Han Serif VF `wght=435` | 横画 `+10u`，笔锋 `×0.6`，入笔斜切 `0.45h`，圆角 `9 / 托槽 10` | `91.5%` / `-28` | `894 / -246 / 0` |
+| **Italic** | `400 italic` | LXGW WenKai Light | 收细 `20u`，平头笔 `62u @ 23°` | `95.5%` / `-6` | `894 / -246 / 0` |
+| **Semibold** | `600 normal` | Source Han Serif VF `wght=605` | 横画 `+15u`，其余同 Regular | `91.5%` / `-28` | `894 / -246 / 0` |
+| **SemiboldItalic** | `600 italic` | LXGW WenKai Regular | 收细 `27u`，平头笔 `94u @ 20°` | `95.5%` / `-6` | `894 / -246 / 0` |
+| **Bold** | `700 normal` | Source Han Serif VF `wght=685` | 横画 `+17u`，其余同 Regular | `91.5%` / `-28` | `894 / -246 / 0` |
+| **BoldItalic** | `700 italic` | LXGW WenKai Medium | 收细 `33u`，平头笔 `107u @ 20°` | `95.5%` / `-6` | `894 / -246 / 0` |
 
 ---
 
@@ -34,8 +36,10 @@ libertinus-cjk-serif/
 ├── pyproject.toml                  # uv / Python 构建依赖声明
 ├── scripts/
 │   ├── fetch_sources.py            # 一键拉取上游 SIL OFL 1.1 原始母版至 sources/
-│   ├── morphology.py               # 书宋横画密度自适应增温、二次贝塞尔圆角顿角与基线变换
-│   ├── kai_italic.py               # 楷体三字重向量化法向增温与字面基线校准
+│   ├── stroke_ops.py               # 基于 skia-pathops 的轮廓 × 线段闵可夫斯基和、收细与膨胀
+│   ├── morphology.py               # 书宋：笔锋缩小、斜切入笔、横画加粗、托槽圆角与基线变换
+│   ├── nib_kai.py                  # 楷书：收细笔芯 + 平头笔扫描，三字重平头笔楷书
+│   ├── specimen.py                 # 生成对比样张 specimens/comparison_sheet.png
 │   ├── merge_hybrid.py             # 上游 Libertinus OTF 无损转 TTF 并与 CJK 合成为单文件家族
 │   ├── naming.py                   # 六字形 OpenType RIBBI / Typographic 命名与垂直度量锁定
 │   ├── calibrate.py                # 版面灰度与横竖粗度定量扫描工具

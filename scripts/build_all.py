@@ -2,12 +2,12 @@
 Master Build Pipeline for Libertinus Serif CJK & Libertinus Serif Hybrid (6-Style Family).
 
 Builds all six core styles harmonized with Libertinus Serif:
-  - Regular         (400, normal) <- Source Han Serif VF (wght=435) + humanist Songti morphology
-  - Italic          (400, italic) <- LXGW WenKai Light   (+2.15u stroke warmth)
-  - Semibold        (600, normal) <- Source Han Serif VF (wght=605) + humanist Songti morphology
-  - SemiboldItalic  (600, italic) <- LXGW WenKai Regular (+2.25u stroke warmth)
-  - Bold            (700, normal) <- Source Han Serif VF (wght=685) + humanist Songti morphology
-  - BoldItalic      (700, italic) <- LXGW WenKai Medium  (+1.40u stroke warmth)
+  - Regular         (400, normal) <- Source Han Serif VF (wght=435), horizontals +10u, small uroko, bracketed joins
+  - Italic          (400, italic) <- LXGW WenKai Light   rebuilt with a broad nib (erode 20u, nib 62u @ 23deg)
+  - Semibold        (600, normal) <- Source Han Serif VF (wght=605), horizontals +15u
+  - SemiboldItalic  (600, italic) <- LXGW WenKai Regular broad nib (erode 27u, nib 94u @ 20deg)
+  - Bold            (700, normal) <- Source Han Serif VF (wght=685), horizontals +17u
+  - BoldItalic      (700, italic) <- LXGW WenKai Medium  broad nib (erode 33u, nib 107u @ 20deg)
 """
 
 from __future__ import annotations
@@ -23,10 +23,10 @@ import fontTools.ttLib.woff2 as ft_woff2
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from scripts.kai_italic import KaiConfig, process_kai_glyphs
 from scripts.merge_hybrid import build_hybrid_font
 from scripts.morphology import MorphologyConfig, classify_target_cjk_glyphs, process_cjk_glyphs
 from scripts.naming import apply_harmonized_metadata
+from scripts.nib_kai import NibKaiConfig, process_nib_kai_glyphs
 
 
 def _resolve_libertinus_master(style: str) -> str:
@@ -65,7 +65,7 @@ class StyleBuildPreset:
     morphology: MorphologyConfig | None = None
     # Italic Kai settings
     kai_master_weight: str | None = None
-    kai_cfg: KaiConfig | None = None
+    kai_cfg: NibKaiConfig | None = None
 
 
 ALL_STYLES_ORDER = [
@@ -86,9 +86,9 @@ DEFAULT_PRESETS: dict[str, StyleBuildPreset] = {
             scale=0.915,
             pivot_y=380.0,
             shift_y=-28.0,
-            horiz_warmth=2.10,
-            r_convex=12.0,
-            r_concave=3.2,
+            horiz_gain=10.0,
+            r_convex=9.0,
+            r_concave=10.0,
             min_corner_deg=24.0,
             max_arm_frac=0.40,
         ),
@@ -98,7 +98,7 @@ DEFAULT_PRESETS: dict[str, StyleBuildPreset] = {
         style_name="Italic",
         is_italic=True,
         kai_master_weight="Light",
-        kai_cfg=KaiConfig(scale=0.955, pivot_y=354.0, shift_y=-6.0, stroke_offset=2.15),
+        kai_cfg=NibKaiConfig(erode=20.0, nib_length=62.0, nib_angle=23.0),
         libertinus_font=_resolve_libertinus_master("Italic"),
     ),
     "Semibold": StyleBuildPreset(
@@ -109,9 +109,9 @@ DEFAULT_PRESETS: dict[str, StyleBuildPreset] = {
             scale=0.915,
             pivot_y=380.0,
             shift_y=-28.0,
-            horiz_warmth=2.70,
-            r_convex=11.5,
-            r_concave=2.9,
+            horiz_gain=15.0,
+            r_convex=9.0,
+            r_concave=10.0,
             min_corner_deg=24.0,
             max_arm_frac=0.40,
         ),
@@ -121,7 +121,7 @@ DEFAULT_PRESETS: dict[str, StyleBuildPreset] = {
         style_name="SemiboldItalic",
         is_italic=True,
         kai_master_weight="Regular",
-        kai_cfg=KaiConfig(scale=0.955, pivot_y=354.0, shift_y=-6.0, stroke_offset=2.25),
+        kai_cfg=NibKaiConfig(erode=27.0, nib_length=94.0, nib_angle=20.0),
         libertinus_font=_resolve_libertinus_master("SemiboldItalic"),
     ),
     "Bold": StyleBuildPreset(
@@ -132,9 +132,9 @@ DEFAULT_PRESETS: dict[str, StyleBuildPreset] = {
             scale=0.915,
             pivot_y=380.0,
             shift_y=-28.0,
-            horiz_warmth=3.20,
-            r_convex=11.0,
-            r_concave=2.6,
+            horiz_gain=17.0,
+            r_convex=9.0,
+            r_concave=10.0,
             min_corner_deg=24.0,
             max_arm_frac=0.40,
         ),
@@ -144,7 +144,7 @@ DEFAULT_PRESETS: dict[str, StyleBuildPreset] = {
         style_name="BoldItalic",
         is_italic=True,
         kai_master_weight="Medium",
-        kai_cfg=KaiConfig(scale=0.955, pivot_y=354.0, shift_y=-6.0, stroke_offset=1.40),
+        kai_cfg=NibKaiConfig(erode=33.0, nib_length=107.0, nib_angle=20.0),
         libertinus_font=_resolve_libertinus_master("BoldItalic"),
     ),
 }
@@ -213,7 +213,7 @@ def build_single_style(
         targets = classify_target_cjk_glyphs(static_cjk)
         t_inst = time.time()
 
-        process_kai_glyphs(static_cjk, preset.kai_cfg, targets)
+        process_nib_kai_glyphs(static_cjk, preset.kai_cfg, targets)
         apply_harmonized_metadata(
             static_cjk,
             family_name="Libertinus Serif CJK",
