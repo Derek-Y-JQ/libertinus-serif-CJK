@@ -602,7 +602,11 @@ def process_cjk_glyphs(
     for gname in targets:
         if gname not in glyf or glyf[gname].numberOfContours == 0:
             continue
-        path = so.glyph_to_path(gs, gname)
+        try:
+            path = so.glyph_to_path(gs, gname)
+        except Exception as exc:  # unreadable source glyph: leave it untouched
+            print(f"  [morphology] cannot draw {gname}: {exc!r}")
+            continue
         if not list(path.contours):
             continue
         try:
