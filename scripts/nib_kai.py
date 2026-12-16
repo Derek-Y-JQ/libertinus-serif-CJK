@@ -112,7 +112,11 @@ def process_nib_kai_glyphs(
     for gname in targets:
         if gname not in glyf or glyf[gname].numberOfContours == 0:
             continue
-        path = glyph_to_path(gs, gname)
+        try:
+            path = glyph_to_path(gs, gname)
+        except Exception as exc:  # unreadable source glyph: leave it untouched
+            print(f"  [nib_kai] cannot draw {gname}: {exc!r}")
+            continue
         try:
             swept = nib_glyph_path(path, cfg)
             soft = segments_to_path(
