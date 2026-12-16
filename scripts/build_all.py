@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import os
+import re
 import time
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -309,6 +312,21 @@ def write_web_stylesheet(web_dir: Path) -> Path:
     return css_path
 
 
+def resolve_font_version() -> str:
+    """
+    Font version string (head.fontRevision / name ID 5), e.g. "2.000".
+    A release tag such as v2.1.0 (GITHUB_REF_NAME in CI) wins over pyproject.toml.
+    """
+    ref = os.environ.get("GITHUB_REF_NAME", "")
+    m = re.fullmatch(r"v(\d+)\.(\d+)(?:\.(\d+))?", ref)
+    if not m:
+        with open("pyproject.toml", "rb") as f:
+            ver = tomllib.load(f)["project"]["version"]
+        m = re.fullmatch(r"(\d+)\.(\d+)(?:\.(\d+))?", ver)
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)
+    return f"{major}.{minor * 100 + patch:03d}" if patch else f"{major}.{minor:03d}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build 6-style Libertinus Serif CJK & Hybrid families.")
     parser.add_argument(
@@ -349,8 +367,9 @@ def main() -> None:
     args = parser.parse_args()
 
     presets = [DEFAULT_PRESETS[s] for s in args.styles]
+    version_str = resolve_font_version()
     t_start = time.time()
-    print(f"Building {len(presets)} styles -> {args.out}/ using {args.workers} workers...")
+    print(f"Building {len(presets)} styles (version {version_str}) -> {args.out}/ using {args.workers} workers...")
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=min(args.workers, len(presets))) as pool:
         futs = {
@@ -361,6 +380,7 @@ def main() -> None:
                 args.out,
                 not args.no_woff2,
                 args.reuse_standalone,
+                version_str,
             ): preset.style_name
             for preset in presets
         }
