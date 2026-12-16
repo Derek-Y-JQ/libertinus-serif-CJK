@@ -598,13 +598,18 @@ def process_cjk_glyphs(
     # Build every new outline from the untouched glyph set first (composites are
     # decomposed so no base glyph is transformed twice).
     new_glyphs = {}
+    failed = []
     for gname in targets:
         if gname not in glyf or glyf[gname].numberOfContours == 0:
             continue
         path = so.glyph_to_path(gs, gname)
         if not list(path.contours):
             continue
-        out = _harmonize_glyph_path(path, cfg, cos_thresh)
+        try:
+            out = _harmonize_glyph_path(path, cfg, cos_thresh)
+        except Exception:  # pathops.PathOpsError: keep the source outline for this glyph
+            out = path
+            failed.append(gname)
         adv_w = hmtx.get(gname, (1000, 0))[0]
         pivot_x = 0.5 * adv_w
         out = out.transform(s, 0, 0, s, pivot_x * (1 - s), cfg.pivot_y * (1 - s) + cfg.shift_y)
@@ -618,6 +623,8 @@ def process_cjk_glyphs(
         adv_w = hmtx.get(gname, (1000, 0))[0]
         hmtx[gname] = (adv_w, getattr(g, "xMin", 0))
     modified = len(new_glyphs)
+    if failed:
+        print(f"  [morphology] {len(failed)} glyph(s) kept unreshaped (boolean op failure)")
 
     # Strip font-wide hinting bytecode tables if present and configure modern symmetric anti-aliasing gasp
     for tbl in ("fpgm", "prep", "cvt "):

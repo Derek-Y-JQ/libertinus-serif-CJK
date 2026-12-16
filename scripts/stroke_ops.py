@@ -135,15 +135,27 @@ def union(paths: Sequence[pathops.Path]) -> pathops.Path:
 
 
 def difference(a: pathops.Path, b: pathops.Path) -> pathops.Path:
-    return pathops.op(a, b, pathops.PathOp.DIFFERENCE, fix_winding=True)
+    """a minus b; retried with a tiny shift of b if Skia's boolean engine gives up."""
+    for d in (0.0, 0.011, -0.023):
+        cand = b if d == 0.0 else b.transform(1, 0, 0, 1, d, 0.7 * d)
+        try:
+            return pathops.op(a, cand, pathops.PathOp.DIFFERENCE, fix_winding=True)
+        except pathops.PathOpsError:
+            continue
+    raise pathops.PathOpsError("difference did not succeed")
 
 
 def clockwise(path: pathops.Path) -> pathops.Path:
     """Return an overlap-free copy with TrueType (clockwise outer) winding."""
-    out = pathops.Path()
-    out.addPath(path)
-    out.simplify(fix_winding=True, keep_starting_points=False, clockwise=True)
-    return out
+    for d in (0.0, 0.009):
+        out = pathops.Path()
+        out.addPath(path if d == 0.0 else path.transform(1, 0, 0, 1, d, d))
+        try:
+            out.simplify(fix_winding=True, keep_starting_points=False, clockwise=True)
+            return out
+        except pathops.PathOpsError:
+            continue
+    raise pathops.PathOpsError("simplify did not succeed")
 
 
 # ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ import math
 from dataclasses import dataclass
 from typing import Dict, Set
 
+import pathops
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables import ttProgram
 
@@ -78,10 +79,13 @@ def nib_glyph_path(path, cfg: NibKaiConfig):
     core, e_used = base, 0.0
     for frac in (1.0, 0.75, 0.55, 0.35):
         e = cfg.erode * frac
-        cand = erode(base, e)
-        if abs(cand.area) < 1e-3:
+        try:
+            cand = erode(base, e)
+            if abs(cand.area) < 1e-3:
+                continue
+            restored = dilate(cand, e)
+        except pathops.PathOpsError:
             continue
-        restored = dilate(cand, e)
         if abs(restored.area) / base_area >= cfg.min_opening_ratio:
             core, e_used = cand, e
             break
@@ -104,17 +108,25 @@ def process_nib_kai_glyphs(
     # Build all outlines from the untouched glyph set first: composites reference
     # base glyphs that are themselves targets and must not be processed twice.
     new_glyphs: Dict[str, object] = {}
+    failed: list = []
     for gname in targets:
         if gname not in glyf or glyf[gname].numberOfContours == 0:
             continue
         path = glyph_to_path(gs, gname)
-        swept = nib_glyph_path(path, cfg)
-        soft = [
-            soften_contour_corners(segs, cfg.r_convex, cfg.r_concave, cos_thresh, 0.36)
-            for segs in path_to_segments(swept)
-        ]
+        try:
+            swept = nib_glyph_path(path, cfg)
+            soft = segments_to_path(
+                [
+                    soften_contour_corners(segs, cfg.r_convex, cfg.r_concave, cos_thresh, 0.36)
+                    for segs in path_to_segments(swept)
+                ]
+            )
+        except pathops.PathOpsError:
+            # Skia could not resolve this outline: keep the WenKai glyph as drawn
+            soft = path
+            failed.append(gname)
         adv_w = hmtx.get(gname, (1000, 0))[0]
-        final = _transform_path(segments_to_path(soft), cfg, 0.5 * adv_w)
+        final = _transform_path(soft, cfg, 0.5 * adv_w)
         new_glyphs[gname] = path_to_ttglyph(final)
 
     empty_prog = ttProgram.Program()
@@ -131,4 +143,6 @@ def process_nib_kai_glyphs(
     gasp = newTable("gasp")
     gasp.gaspRange = {0xFFFF: 0x000A}
     font["gasp"] = gasp
+    if failed:
+        print(f"  [nib_kai] {len(failed)} glyph(s) kept un-nibbed (boolean op failure)")
     return len(new_glyphs)
