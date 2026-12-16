@@ -130,33 +130,33 @@ def main() -> None:
     sub.subset(vf)
 
     print("\n=== Source Han Serif VF Post-Morphology Calibration Sweep ===")
-    for wght, hw in [
-        (400, 1.85),
-        (430, 1.85),
-        (445, 1.85),
-        (460, 1.85),
-        (580, 1.45),
-        (605, 1.45),
-        (625, 1.45),
-        (710, 0.90),
-        (735, 0.90),
-        (760, 0.90),
+    for wght, gain in [
+        (400, 10.0),
+        (430, 10.0),
+        (445, 10.0),
+        (460, 10.0),
+        (580, 15.0),
+        (605, 15.0),
+        (625, 15.0),
+        (710, 17.0),
+        (735, 17.0),
+        (760, 17.0),
     ]:
         inst = instantiateVariableFont(vf, {"wght": wght}, inplace=False)
         cfg = MorphologyConfig(
             scale=0.915,
             pivot_y=380.0,
             shift_y=-28.0,
-            horiz_warmth=hw,
-            r_convex=11.5,
-            r_concave=3.0,
+            horiz_gain=gain,
+            r_convex=9.0,
+            r_concave=10.0,
         )
         process_cjk_glyphs(inst, cfg)
         vw, hh = measure_shi_strokes(inst)
         gray = measure_string_grayness(inst, SAMPLE_CJK, line_h=1000.0)
         ratio = vw / hh if hh > 0 else 0.0
         print(
-            f"  VF wght={wght:3d} (warmth={hw:.2f}) -> post-scale '十' V={vw:5.1f}, H={hh:4.1f} (V/H={ratio:.2f}), line_grayness={gray:.4f}"
+            f"  VF wght={wght:3d} (gain={gain:.1f}u) -> post-scale '十' V={vw:5.1f}, H={hh:4.1f} (V/H={ratio:.2f}), line_grayness={gray:.4f}"
         )
 
 
